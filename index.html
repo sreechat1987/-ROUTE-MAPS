@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cisco Route Maps — Interactive Learning Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  /* ===== CSS VARIABLES & RESET ===== */
+  :root {
+    --bg-deep:       #050d1a;
+    --bg-panel:      #0a1628;
+    --bg-card:       #0e1f38;
+    --border:        #1a3a5c;
+    --border-bright: #2a5a8c;
+    --green:         #00ff88;
+    --green-dim:     #00aa55;
+    --blue:          #00ccff;
+    --blue-dim:      #0077bb;
+    --yellow:        #ffdd00;
+    --yellow-dim:    #aa8800;
+    --red:           #ff4455;
+    --red-dim:       #992233;
+    --white:         #e8f0ff;
+    --muted:         #5a7a9a;
+    --font-mono:     'Share Tech Mono', monospace;
+    --font-head:     'Orbitron', monospace;
+    --font-body:     'Exo 2', sans-serif;
+    --glow-green:    0 0 8px #00ff8866, 0 0 20px #00ff8833;
+    --glow-blue:     0 0 8px #00ccff66, 0 0 20px #00ccff33;
+    --glow-yellow:   0 0 8px #ffdd0066, 0 0 20px #ffdd0033;
+    --glow-red:      0 0 8px #ff445566, 0 0 20px #ff445533;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg-deep);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+  }
+
+  /* ===== LAYOUT ===== */
+  .wrapper { max-width: 1280px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ===== HEADER ===== */
+  header {
+    text-align: center;
+    padding: 40px 20px 30px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  header::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  }
+  .badge {
+    display: inline-block;
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--blue); letter-spacing: 3px; text-transform: uppercase;
+    border: 1px solid var(--blue-dim); padding: 4px 14px; border-radius: 2px;
+    margin-bottom: 16px; background: rgba(0,204,255,0.05);
+  }
+  h1 {
+    font-family: var(--font-head); font-size: clamp(22px, 4vw, 40px);
+    font-weight: 900; letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--green) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 10px;
+  }
+  .subtitle { color: var(--muted); font-size: 14px; letter-spacing: 1px; }
+
+  /* ===== TABS ===== */
+  .tabs {
+    display: flex; gap: 4px; margin: 30px 0 24px;
+    border-bottom: 1px solid var(--border); padding-bottom: 0; flex-wrap: wrap;
+  }
+  .tab-btn {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px;
+    color: var(--muted); background: transparent;
+    border: 1px solid transparent; border-bottom: none;
+    padding: 10px 18px; cursor: pointer; border-radius: 4px 4px 0 0;
+    transition: all .2s; text-transform: uppercase;
+  }
+  .tab-btn:hover { color: var(--blue); border-color: var(--border); background: var(--bg-panel); }
+  .tab-btn.active {
+    color: var(--blue); border-color: var(--border-bright);
+    background: var(--bg-card);
+    box-shadow: var(--glow-blue);
+    position: relative; bottom: -1px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ===== SECTION CARDS ===== */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 28px; margin-bottom: 20px;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--blue-dim), var(--green-dim));
+  }
+  .card-title {
+    font-family: var(--font-head); font-size: 13px; letter-spacing: 2px;
+    color: var(--blue); text-transform: uppercase; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-title::before { content: '//'; color: var(--green); }
+  p, li { line-height: 1.75; color: var(--white); font-size: 14px; }
+  ul, ol { padding-left: 24px; margin-top: 10px; }
+  li { margin-bottom: 6px; }
+  .highlight { color: var(--green); font-family: var(--font-mono); }
+  .em-blue { color: var(--blue); font-weight: 600; }
+  .em-yellow { color: var(--yellow); }
+
+  /* ===== CODE BLOCK ===== */
+  .code-block {
+    background: #020a14; border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    border-radius: 4px; padding: 18px 22px; margin: 14px 0;
+    font-family: var(--font-mono); font-size: 13px;
+    line-height: 1.8; overflow-x: auto;
+    position: relative;
+  }
+  .code-block .c-key    { color: var(--blue); }
+  .code-block .c-val    { color: var(--green); }
+  .code-block .c-num    { color: var(--yellow); }
+  .code-block .c-comment{ color: var(--muted); }
+  .code-block .c-action { color: var(--red); }
+  .code-block .line { display: block; padding: 1px 0; }
+  .code-block .line.hl  { background: rgba(255,221,0,0.08); border-left: 2px solid var(--yellow); padding-left: 8px; margin-left: -10px; }
+
+  /* ===== COMPARISON TABLE ===== */
+  .compare-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;
+  }
+  .compare-col { background: #070f1e; border: 1px solid var(--border); border-radius: 4px; padding: 18px; }
+  .compare-col h4 { font-family: var(--font-head); font-size: 11px; letter-spacing: 2px; margin-bottom: 12px; }
+  .compare-col.acl h4 { color: var(--red); }
+  .compare-col.rm  h4 { color: var(--green); }
+
+  /* ===== USE-CASE CHIPS ===== */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .chip {
+    font-family: var(--font-mono); font-size: 12px; padding: 6px 14px;
+    border-radius: 2px; border: 1px solid;
+  }
+  .chip.g { color: var(--green); border-color: var(--green-dim); background: rgba(0,255,136,.05); }
+  .chip.b { color: var(--blue);  border-color: var(--blue-dim);  background: rgba(0,204,255,.05); }
+  .chip.y { color: var(--yellow);border-color: var(--yellow-dim);background: rgba(255,221,0,.05);  }
+
+  /* ===== TOPOLOGY CANVAS ===== */
+  #topo-canvas {
+    width: 100%; height: 420px;
+    background: #030b16;
+    border: 1px solid var(--border); border-radius: 6px;
+    display: block; position: relative; overflow: hidden;
+  }
+  /* SVG fills canvas */
+  #topo-svg { width: 100%; height: 100%; }
+
+  /* ===== STEP PROCESS ===== */
+  .steps-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-top: 16px;
+  }
+  .step-card {
+    background: #070f1e; border: 1px solid var(--border); border-radius: 4px;
+    padding: 16px; position: relative; transition: all .3s;
+    cursor: default;
+  }
+  .step-card.active-step {
+    border-color: var(--yellow);
+    box-shadow: var(--glow-yellow);
+    background: rgba(255,221,0,0.05);
+  }
+  .step-card.done-step  {
+    border-color: var(--green);
+    box-shadow: var(--glow-green);
+    background: rgba(0,255,136,0.04);
+  }
+  .step-num {
+    font-family: var(--font-head); font-size: 24px; font-weight: 900;
+    color: var(--border-bright); margin-bottom: 8px; transition: color .3s;
+  }
+  .step-card.active-step .step-num { color: var(--yellow); }
+  .step-card.done-step  .step-num { color: var(--green); }
+  .step-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .step-card.active-step .step-title { color: var(--yellow); }
+  .step-card.done-step  .step-title { color: var(--green); }
+  .step-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* ===== ANIMATION PANEL ===== */
+  #anim-area {
+    background: #030b16; border: 1px solid var(--border);
+    border-radius: 6px; height: 460px; position: relative; overflow: hidden;
+    margin-bottom: 20px;
+  }
+  #anim-svg { width: 100%; height: 100%; }
+
+  /* ===== CONTROLS ===== */
+  .controls {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center;
+  }
+  .btn {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 10px 22px; border-radius: 3px; cursor: pointer;
+    border: 1px solid; transition: all .2s; background: transparent;
+  }
+  .btn-green { color: var(--green); border-color: var(--green-dim); }
+  .btn-green:hover { background: rgba(0,255,136,.1); box-shadow: var(--glow-green); }
+  .btn-blue  { color: var(--blue);  border-color: var(--blue-dim);  }
+  .btn-blue:hover  { background: rgba(0,204,255,.1); box-shadow: var(--glow-blue);  }
+  .btn-yellow{ color: var(--yellow);border-color: var(--yellow-dim);}
+  .btn-yellow:hover{ background: rgba(255,221,0,.1);  box-shadow: var(--glow-yellow);}
+  .btn-red   { color: var(--red);   border-color: var(--red-dim);   }
+  .btn-red:hover   { background: rgba(255,68,85,.1);  box-shadow: var(--glow-red);  }
+  .btn:disabled { opacity: .3; cursor: not-allowed; }
+  .speed-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-left: auto; }
+  #speed-range { accent-color: var(--blue); width: 100px; }
+
+  /* ===== LOG TERMINAL ===== */
+  #log-terminal {
+    background: #020a14; border: 1px solid var(--border);
+    border-left: 3px solid var(--green); border-radius: 4px;
+    padding: 16px 20px; height: 150px; overflow-y: auto;
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.8;
+  }
+  #log-terminal::-webkit-scrollbar { width: 4px; }
+  #log-terminal::-webkit-scrollbar-track { background: transparent; }
+  #log-terminal::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+  .log-entry { display: block; }
+  .log-ts  { color: var(--muted); }
+  .log-ok  { color: var(--green); }
+  .log-warn{ color: var(--yellow); }
+  .log-err { color: var(--red); }
+  .log-info{ color: var(--blue); }
+
+  /* ===== LEGEND ===== */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ===== PBR COMPARISON ===== */
+  #pbr-area {
+    background: #030b16; border: 1px solid var(--border);
+    border-radius: 6px; height: 340px; position: relative; overflow: hidden;
+  }
+  #pbr-svg { width: 100%; height: 100%; }
+  .pbr-controls { display: flex; gap: 10px; margin: 14px 0; }
+
+  /* ===== ROUTE MAP STRUCTURE ===== */
+  .rm-structure { margin-top: 16px; }
+  .rm-seq {
+    background: #070f1e; border: 1px solid var(--border);
+    border-radius: 4px; padding: 16px; margin-bottom: 10px;
+    transition: all .3s; cursor: default;
+  }
+  .rm-seq.processing {
+    border-color: var(--yellow); box-shadow: var(--glow-yellow);
+    background: rgba(255,221,0,0.05);
+  }
+  .rm-seq.matched {
+    border-color: var(--green); box-shadow: var(--glow-green);
+    background: rgba(0,255,136,0.04);
+  }
+  .rm-seq.skipped {
+    border-color: var(--red); box-shadow: var(--glow-red);
+    background: rgba(255,68,85,0.04);
+  }
+  .rm-seq-header { font-family: var(--font-head); font-size: 11px; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; }
+  .rm-seq.processing .rm-seq-header { color: var(--yellow); }
+  .rm-seq.matched    .rm-seq-header { color: var(--green);  }
+  .rm-seq.skipped    .rm-seq-header { color: var(--red);    }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 640px) {
+    .compare-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">CCNA / CCNP &nbsp;|&nbsp; Interactive Lab</div>
+  <h1>CISCO ROUTE MAPS</h1>
+  <p class="subtitle">Policy-Based Routing &bull; Redistribution &bull; Traffic Engineering</p>
+</header>
+
+<div class="wrapper">
+  <!-- ===== TABS ===== -->
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="concepts">01 · Concepts</button>
+    <button class="tab-btn"        data-tab="topology">02 · Topology</button>
+    <button class="tab-btn"        data-tab="structure">03 · Structure</button>
+    <button class="tab-btn"        data-tab="animation">04 · Packet Flow</button>
+    <button class="tab-btn"        data-tab="pbr">05 · PBR Demo</button>
+  </nav>
+
+  <!-- ============================= TAB 1: CONCEPTS ============================= -->
+  <div id="tab-concepts" class="tab-panel active">
+
+    <div class="card">
+      <div class="card-title">What is a Route Map?</div>
+      <p>A <span class="highlight">Route Map</span> is a powerful IOS construct used to <span class="em-blue">match</span> specific routing information and <span class="em-blue">set</span> attributes on matching routes. Think of it as an <em>if-then-else</em> policy engine for routing decisions.</p>
+      <div class="code-block">
+<span class="line"><span class="c-comment">! Basic Route Map syntax</span></span>
+<span class="line"><span class="c-key">route-map</span> <span class="c-val">NAME</span> <span class="c-key">{permit|deny}</span> <span class="c-num">SEQ#</span></span>
+<span class="line">  <span class="c-key">match</span>  &lt;condition&gt;    <span class="c-comment">! IF   this is true...</span></span>
+<span class="line">  <span class="c-key">set</span>    &lt;action&gt;      <span class="c-comment">! THEN do this action</span></span>
+      </div>
+      <p>Sequence numbers allow multiple <em>clauses</em>. The router evaluates them in ascending order and stops at the first match — similar to ACL processing.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Why Use Route Maps?</div>
+      <ul>
+        <li><span class="em-blue">Fine-grained control</span> — match on prefix, AS-path, community, metric, interface, and more.</li>
+        <li><span class="em-blue">Attribute manipulation</span> — alter next-hop, local-preference, MED, weight, communities.</li>
+        <li><span class="em-blue">Policy-Based Routing</span> — override the FIB and forward packets by policy rather than destination.</li>
+        <li><span class="em-blue">Redistribution control</span> — filter and tag routes when moving between routing protocols.</li>
+        <li><span class="em-blue">BGP policy</span> — build inbound/outbound route policies for BGP peers.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Route Map vs. ACL</div>
+      <div class="compare-grid">
+        <div class="compare-col acl">
+          <h4>⛔  Access Control List</h4>
+          <ul>
+            <li>Permits or denies <strong>traffic</strong></li>
+            <li>Matches on L3/L4 headers only</li>
+            <li>Binary: permit / deny</li>
+            <li>Applied to interface for filtering</li>
+            <li>No <em>set</em> actions</li>
+            <li>Used as a <em>match</em> tool inside route maps</li>
+          </ul>
+        </div>
+        <div class="compare-col rm">
+          <h4>✅  Route Map</h4>
+          <ul>
+            <li>Manipulates <strong>routing policy</strong></li>
+            <li>Matches on routes, prefixes, tags, communities…</li>
+            <li>Permit = match &amp; apply; Deny = skip clause</li>
+            <li>Applied to routing processes / PBR</li>
+            <li>Rich <em>set</em> actions (next-hop, metric, community…)</li>
+            <li>Can <em>call</em> an ACL or prefix-list as match criterion</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Common Use Cases</div>
+      <div class="chips">
+        <span class="chip g">Policy-Based Routing (PBR)</span>
+        <span class="chip b">Route Redistribution</span>
+        <span class="chip y">BGP Attribute Manipulation</span>
+        <span class="chip g">Traffic Engineering</span>
+        <span class="chip b">Next-Hop Overriding</span>
+        <span class="chip y">Tagging &amp; Community Setting</span>
+        <span class="chip g">OSPF Metric Setting</span>
+        <span class="chip b">Conditional Redistribution</span>
+      </div>
+    </div>
+
+  </div><!-- /tab-concepts -->
+
+  <!-- ============================= TAB 2: TOPOLOGY ============================= -->
+  <div id="tab-topology" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Network Topology</div>
+      <p>Three routers interconnected across two transit links. Router <span class="highlight">R2</span> is configured with a route map for <span class="em-blue">Policy-Based Routing</span>. Hover over any device to see its configuration summary.</p>
+    </div>
+    <canvas id="topo-canvas"></canvas>
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">Device Summary</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:8px;">
+        <!-- R1 -->
+        <div style="background:#070f1e;border:1px solid var(--border);border-radius:4px;padding:16px;">
+          <div style="font-family:var(--font-head);font-size:12px;color:var(--green);letter-spacing:2px;margin-bottom:10px;">R1 — SPOKE</div>
+          <div class="code-block" style="margin:0;font-size:11px;">
+<span class="line"><span class="c-comment">! Interfaces</span></span>
+<span class="line"><span class="c-key">G0/0</span> <span class="c-val">10.0.12.1/30</span>  <span class="c-comment">→ R2</span></span>
+<span class="line"><span class="c-key">Lo0</span>  <span class="c-val">192.168.1.0/24</span> <span class="c-comment">LAN</span></span>
+<span class="line"><span class="c-comment">! OSPF Area 0</span></span>
+          </div>
+        </div>
+        <!-- R2 -->
+        <div style="background:#070f1e;border:1px solid var(--yellow-dim);border-radius:4px;padding:16px;box-shadow:var(--glow-yellow);">
+          <div style="font-family:var(--font-head);font-size:12px;color:var(--yellow);letter-spacing:2px;margin-bottom:10px;">R2 — HUB (PBR)</div>
+          <div class="code-block" style="margin:0;font-size:11px;">
+<span class="line"><span class="c-key">G0/0</span> <span class="c-val">10.0.12.2/30</span>  <span class="c-comment">→ R1</span></span>
+<span class="line"><span class="c-key">G0/1</span> <span class="c-val">10.0.23.1/30</span>  <span class="c-comment">→ R3</span></span>
+<span class="line"><span class="c-key">G0/2</span> <span class="c-val">10.0.24.1/30</span>  <span class="c-comment">→ ISP</span></span>
+<span class="line"><span class="c-comment">! Route-map PBR on G0/0</span></span>
+          </div>
+        </div>
+        <!-- R3 -->
+        <div style="background:#070f1e;border:1px solid var(--border);border-radius:4px;padding:16px;">
+          <div style="font-family:var(--font-head);font-size:12px;color:var(--blue);letter-spacing:2px;margin-bottom:10px;">R3 — SPOKE</div>
+          <div class="code-block" style="margin:0;font-size:11px;">
+<span class="line"><span class="c-key">G0/0</span> <span class="c-val">10.0.23.2/30</span>  <span class="c-comment">→ R2</span></span>
+<span class="line"><span class="c-key">Lo0</span>  <span class="c-val">192.168.3.0/24</span> <span class="c-comment">LAN</span></span>
+<span class="line"><span class="c-comment">! OSPF Area 0</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /tab-topology -->
+
+  <!-- ============================= TAB 3: STRUCTURE ============================= -->
+  <div id="tab-structure" class="tab-panel">
+
+    <div class="card">
+      <div class="card-title">Route Map Configuration</div>
+      <p>A route map consists of one or more <span class="em-blue">clauses</span> (sequences). Each clause has optional <span class="highlight">match</span> statements and optional <span class="highlight">set</span> statements. If <em>no</em> match statement is present, the clause matches everything.</p>
+      <div class="code-block">
+<span class="line"><span class="c-comment">! ── Complete PBR Route Map ────────────────────────────────</span></span>
+<span class="line"></span>
+<span class="line"><span class="c-comment">! Define ACL to match interesting traffic</span></span>
+<span class="line"><span class="c-key">ip access-list extended</span> <span class="c-val">VOICE_TRAFFIC</span></span>
+<span class="line">  <span class="c-key">permit</span> <span class="c-val">tcp</span> <span class="c-num">192.168.1.0 0.0.0.255</span> any <span class="c-key">eq</span> <span class="c-num">5060</span></span>
+<span class="line">  <span class="c-key">permit</span> <span class="c-val">udp</span> <span class="c-num">192.168.1.0 0.0.0.255</span> any <span class="c-key">eq</span> <span class="c-num">5060</span></span>
+<span class="line"></span>
+<span class="line"><span class="c-comment">! ── Clause 10: Match voice → send via ISP link ────────────</span></span>
+<span class="line hl"><span class="c-key">route-map</span> <span class="c-val">PBR_POLICY</span> <span class="c-key">permit</span> <span class="c-num">10</span></span>
+<span class="line hl">  <span class="c-key">match ip address</span>  <span class="c-val">VOICE_TRAFFIC</span></span>
+<span class="line hl">  <span class="c-key">set   ip next-hop</span> <span class="c-num">10.0.24.2</span>    <span class="c-comment">! ISP gateway</span></span>
+<span class="line"></span>
+<span class="line"><span class="c-comment">! ── Clause 20: Match web traffic → send via R3 ────────────</span></span>
+<span class="line"><span class="c-key">route-map</span> <span class="c-val">PBR_POLICY</span> <span class="c-key">permit</span> <span class="c-num">20</span></span>
+<span class="line">  <span class="c-key">match ip address</span>  <span class="c-val">80</span>             <span class="c-comment">! ACL 80</span></span>
+<span class="line">  <span class="c-key">set   ip next-hop</span> <span class="c-num">10.0.23.2</span>    <span class="c-comment">! R3</span></span>
+<span class="line"></span>
+<span class="line"><span class="c-comment">! ── Clause 30: All other traffic — normal routing ─────────</span></span>
+<span class="line"><span class="c-key">route-map</span> <span class="c-val">PBR_POLICY</span> <span class="c-key">permit</span> <span class="c-num">30</span></span>
+<span class="line">  <span class="c-comment">! No match → matches everything remaining</span></span>
+<span class="line">  <span class="c-comment">! No set   → uses normal FIB lookup</span></span>
+<span class="line"></span>
+<span class="line"><span class="c-comment">! Apply to inbound interface</span></span>
+<span class="line"><span class="c-key">interface</span> <span class="c-val">GigabitEthernet0/0</span></span>
+<span class="line">  <span class="c-key">ip policy route-map</span> <span class="c-val">PBR_POLICY</span></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Step-by-Step Processing Logic</div>
+      <div class="steps-grid" id="struct-steps">
+        <div class="step-card" id="ss1">
+          <div class="step-num">01</div>
+          <div class="step-title">Packet Arrives</div>
+          <div class="step-desc">Router receives packet on an interface configured with <code>ip policy route-map</code>.</div>
+        </div>
+        <div class="step-card" id="ss2">
+          <div class="step-num">02</div>
+          <div class="step-title">Seq 10 Match?</div>
+          <div class="step-desc">Router tests match criteria. If ACL <code>VOICE_TRAFFIC</code> permits the packet → match succeeds.</div>
+        </div>
+        <div class="step-card" id="ss3">
+          <div class="step-num">03</div>
+          <div class="step-title">Apply Set</div>
+          <div class="step-desc">On match: <code>set ip next-hop</code> overrides normal FIB. Packet exits via ISP link.</div>
+        </div>
+        <div class="step-card" id="ss4">
+          <div class="step-num">04</div>
+          <div class="step-title">No Match? Next Seq</div>
+          <div class="step-desc">If Seq 10 does not match, router moves to Seq 20 and repeats the evaluation.</div>
+        </div>
+        <div class="step-card" id="ss5">
+          <div class="step-num">05</div>
+          <div class="step-title">Implicit Deny</div>
+          <div class="step-desc">If no clause matches, the packet is dropped (PBR) or falls through to normal routing (redistribution).</div>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:18px;">
+        <button class="btn btn-green" id="struct-walk-btn" onclick="walkStructure()">▶ Walk Through Logic</button>
+        <button class="btn btn-red"   onclick="resetStructure()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Route Map Clauses — Visual</div>
+      <div class="rm-structure" id="rm-clauses">
+        <div class="rm-seq" id="clause-10">
+          <div class="rm-seq-header">◆ route-map PBR_POLICY permit 10</div>
+          <div class="code-block" style="margin:0;font-size:12px;">
+<span class="line">  <span class="c-key">match ip address</span> <span class="c-val">VOICE_TRAFFIC</span></span>
+<span class="line">  <span class="c-key">set   ip next-hop</span> <span class="c-num">10.0.24.2</span></span>
+          </div>
+        </div>
+        <div class="rm-seq" id="clause-20">
+          <div class="rm-seq-header">◆ route-map PBR_POLICY permit 20</div>
+          <div class="code-block" style="margin:0;font-size:12px;">
+<span class="line">  <span class="c-key">match ip address</span> <span class="c-val">80</span></span>
+<span class="line">  <span class="c-key">set   ip next-hop</span> <span class="c-num">10.0.23.2</span></span>
+          </div>
+        </div>
+        <div class="rm-seq" id="clause-30">
+          <div class="rm-seq-header">◆ route-map PBR_POLICY permit 30</div>
+          <div class="code-block" style="margin:0;font-size:12px;">
+<span class="line">  <span class="c-comment">! No match/set — normal routing fallback</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-structure -->
+
+  <!-- ============================= TAB 4: ANIMATION ============================= -->
+  <div id="tab-animation" class="tab-panel">
+
+    <div class="card" style="padding:16px 28px;">
+      <div class="card-title">Packet Processing Animation</div>
+      <p>Watch a packet enter R2, get evaluated against the route map, and be forwarded based on the policy result.</p>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-green"  id="btn-start"    onclick="animStart()">▶ Start</button>
+      <button class="btn btn-blue"   id="btn-next"     onclick="animNext()" disabled>⏭ Next Step</button>
+      <button class="btn btn-yellow" id="btn-replay"   onclick="animReplay()" disabled>↺ Replay</button>
+      <button class="btn btn-red"    id="btn-reset"    onclick="animReset()">✕ Reset</button>
+      <span class="speed-label">Speed: <input type="range" id="speed-range" min="0.5" max="3" step="0.5" value="1"> <span id="speed-val">1×</span></span>
+    </div>
+
+    <div id="anim-area">
+      <svg id="anim-svg" viewBox="0 0 900 460" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div id="log-terminal">
+      <span class="log-entry"><span class="log-ts">[--:--:--]</span> <span class="log-info">Route Map Animation Ready. Press ▶ Start to begin.</span></span>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">Legend</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green);box-shadow:var(--glow-green)"></div> Active / Matched Route</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue);box-shadow:var(--glow-blue)"></div> Packet in Transit</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);box-shadow:var(--glow-yellow)"></div> Route-Map Evaluation</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red);box-shadow:var(--glow-red)"></div> Match Failure / Deny</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--muted)"></div> Normal / Idle Path</div>
+      </div>
+    </div>
+
+  </div><!-- /tab-animation -->
+
+  <!-- ============================= TAB 5: PBR DEMO ============================= -->
+  <div id="tab-pbr" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Policy-Based Routing Comparison</div>
+      <p>Visualise the same packet taking <span class="em-blue">two different paths</span> — the normal routing path vs. the PBR-enforced path.</p>
+    </div>
+
+    <div class="pbr-controls">
+      <button class="btn btn-blue"   onclick="pbrDemo('normal')">🔵 Normal Routing (no PBR)</button>
+      <button class="btn btn-yellow" onclick="pbrDemo('pbr')">🟡 With Route Map PBR</button>
+      <button class="btn btn-red"    onclick="pbrReset()">↺ Reset</button>
+    </div>
+
+    <div id="pbr-area">
+      <svg id="pbr-svg" viewBox="0 0 900 340" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">What Happens Under the Hood</div>
+      <div class="compare-grid">
+        <div class="compare-col acl">
+          <h4>🔵 Normal Routing</h4>
+          <ol>
+            <li>Packet arrives on G0/0</li>
+            <li>Router checks FIB (routing table)</li>
+            <li>Best path to destination → R3 via G0/1</li>
+            <li>Packet forwarded to R3</li>
+          </ol>
+        </div>
+        <div class="compare-col rm">
+          <h4>🟡 With PBR Route Map</h4>
+          <ol>
+            <li>Packet arrives on G0/0</li>
+            <li><strong>Route map checked first</strong> (before FIB)</li>
+            <li>Seq 10 matches VOICE_TRAFFIC ACL</li>
+            <li><code>set ip next-hop 10.0.24.2</code> → ISP link</li>
+            <li>Packet bypasses normal routing table</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div><!-- /tab-pbr -->
+
+</div><!-- /wrapper -->
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+/* ===================================================================
+   UTILITY HELPERS
+   =================================================================== */
+function $(id){ return document.getElementById(id); }
+
+// Format timestamp
+function ts(){
+  const d=new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+}
+
+// Append to log terminal
+function log(msg, cls='log-info'){
+  const t=$('log-terminal');
+  const span=document.createElement('span');
+  span.className='log-entry';
+  span.innerHTML=`<span class="log-ts">[${ts()}]</span> <span class="${cls}">${msg}</span>`;
+  t.appendChild(span);
+  t.scrollTop=t.scrollHeight;
+}
+
+/* ===================================================================
+   TABS
+   =================================================================== */
+document.getElementById('tabs').addEventListener('click',e=>{
+  if(!e.target.matches('.tab-btn')) return;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById('tab-'+e.target.dataset.tab).classList.add('active');
+  // Init topology when its tab opens
+  if(e.target.dataset.tab==='topology') drawTopology();
+  if(e.target.dataset.tab==='animation') initAnimSVG();
+  if(e.target.dataset.tab==='pbr') initPbrSVG();
+});
+
+/* ===================================================================
+   TOPOLOGY CANVAS (Tab 2)
+   =================================================================== */
+function drawTopology(){
+  const canvas=$('topo-canvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth;
+  canvas.height=canvas.offsetHeight;
+  const W=canvas.width, H=canvas.height;
+
+  // Nodes
+  const nodes={
+    R1:{ x:W*0.12, y:H*0.5,  label:'R1',  color:'#00ff88', role:'Spoke' },
+    R2:{ x:W*0.5,  y:H*0.5,  label:'R2',  color:'#ffdd00', role:'Hub (PBR)' },
+    R3:{ x:W*0.88, y:H*0.28, label:'R3',  color:'#00ccff', role:'Spoke' },
+    ISP:{x:W*0.88, y:H*0.72, label:'ISP', color:'#ff4455', role:'Internet' },
+    LAN1:{x:W*0.12,y:H*0.22, label:'LAN1',color:'#00ff88', role:'192.168.1.0/24',small:true},
+    LAN3:{x:W*0.88,y:H*0.08, label:'LAN3',color:'#00ccff', role:'192.168.3.0/24',small:true},
+  };
+
+  // Links
+  const links=[
+    { from:'LAN1',to:'R1',  label:'',              color:'#00aa55' },
+    { from:'R1',  to:'R2',  label:'10.0.12.0/30',  color:'#00aa55' },
+    { from:'R2',  to:'R3',  label:'10.0.23.0/30',  color:'#0077bb' },
+    { from:'R2',  to:'ISP', label:'10.0.24.0/30',  color:'#993344' },
+    { from:'R3',  to:'LAN3',label:'',              color:'#0077bb' },
+  ];
+
+  ctx.clearRect(0,0,W,H);
+
+  // Draw grid dots
+  ctx.fillStyle='rgba(26,58,92,0.4)';
+  for(let x=0;x<W;x+=30) for(let y=0;y<H;y+=30){
+    ctx.beginPath(); ctx.arc(x,y,1,0,Math.PI*2); ctx.fill();
+  }
+
+  // Draw links
+  links.forEach(l=>{
+    const a=nodes[l.from], b=nodes[l.to];
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle=l.color+'aa'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+    ctx.stroke(); ctx.setLineDash([]);
+    if(l.label){
+      const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+      ctx.font='11px Share Tech Mono';
+      ctx.fillStyle=l.color+'cc';
+      ctx.textAlign='center'; ctx.fillText(l.label,mx,my-8);
+    }
+  });
+
+  // Draw nodes
+  Object.values(nodes).forEach(n=>{
+    const r=n.small?18:28;
+    // Glow
+    const grad=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,r*2);
+    grad.addColorStop(0,n.color+'44'); grad.addColorStop(1,'transparent');
+    ctx.beginPath(); ctx.arc(n.x,n.y,r*2,0,Math.PI*2);
+    ctx.fillStyle=grad; ctx.fill();
+    // Circle
+    ctx.beginPath(); ctx.arc(n.x,n.y,r,0,Math.PI*2);
+    ctx.fillStyle='#0a1628'; ctx.fill();
+    ctx.strokeStyle=n.color; ctx.lineWidth=2; ctx.stroke();
+    // Label
+    ctx.font=n.small?'10px Share Tech Mono':'bold 13px Orbitron';
+    ctx.fillStyle=n.color; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(n.label,n.x,n.y);
+    // Sub-label
+    ctx.font='10px Exo 2'; ctx.fillStyle=n.color+'99';
+    ctx.fillText(n.role,n.x,n.y+r+12);
+  });
+
+  // Interface labels on R2
+  const R2=nodes.R2;
+  [['G0/0','←R1',R2.x-70,R2.y-14],['G0/1','→R3',R2.x+5,R2.y-24],['G0/2','→ISP',R2.x+5,R2.y+24]].forEach(([iface,dir,x,y])=>{
+    ctx.font='10px Share Tech Mono';
+    ctx.fillStyle='#ffdd0099'; ctx.textAlign='left';
+    ctx.fillText(`${iface} ${dir}`,x,y);
+  });
+
+  // Animate a packet traversal on topology (simple)
+  let pkt={x:nodes.LAN1.x,y:nodes.LAN1.y,t:0};
+  const path=[nodes.LAN1,nodes.R1,nodes.R2,nodes.ISP];
+  let seg=0, progress=0;
+  function animPkt(){
+    if(seg>=path.length-1){ seg=0; progress=0; setTimeout(animPkt,1200); return; }
+    const a=path[seg], b=path[seg+1];
+    progress+=0.015;
+    if(progress>=1){ seg++; progress=0; }
+    const px=a.x+(b.x-a.x)*progress;
+    const py=a.y+(b.y-a.y)*progress;
+    // Redraw
+    drawTopology_static(ctx,W,H,nodes,links);
+    // Draw packet
+    ctx.beginPath(); ctx.arc(px,py,7,0,Math.PI*2);
+    ctx.fillStyle='#00ccff'; ctx.fill();
+    ctx.strokeStyle='#ffffff88'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.font='9px Share Tech Mono'; ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('PKT',px,py);
+    requestAnimationFrame(animPkt);
+  }
+  function drawTopology_static(ctx,W,H,nodes,links){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='rgba(26,58,92,0.4)';
+    for(let x=0;x<W;x+=30) for(let y=0;y<H;y+=30){ ctx.beginPath(); ctx.arc(x,y,1,0,Math.PI*2); ctx.fill(); }
+    links.forEach(l=>{
+      const a=nodes[l.from], b=nodes[l.to];
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=l.color+'aa'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+      ctx.stroke(); ctx.setLineDash([]);
+      if(l.label){ const mx=(a.x+b.x)/2, my=(a.y+b.y)/2; ctx.font='11px Share Tech Mono'; ctx.fillStyle=l.color+'cc'; ctx.textAlign='center'; ctx.fillText(l.label,mx,my-8); }
+    });
+    Object.values(nodes).forEach(n=>{
+      const r=n.small?18:28;
+      const grad=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,r*2);
+      grad.addColorStop(0,n.color+'44'); grad.addColorStop(1,'transparent');
+      ctx.beginPath(); ctx.arc(n.x,n.y,r*2,0,Math.PI*2); ctx.fillStyle=grad; ctx.fill();
+      ctx.beginPath(); ctx.arc(n.x,n.y,r,0,Math.PI*2); ctx.fillStyle='#0a1628'; ctx.fill();
+      ctx.strokeStyle=n.color; ctx.lineWidth=2; ctx.stroke();
+      ctx.font=n.small?'10px Share Tech Mono':'bold 13px Orbitron'; ctx.fillStyle=n.color; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(n.label,n.x,n.y);
+      ctx.font='10px Exo 2'; ctx.fillStyle=n.color+'99'; ctx.fillText(n.role,n.x,n.y+r+12);
+    });
+    const R2=nodes.R2;
+    [['G0/0','←R1',R2.x-70,R2.y-14],['G0/1','→R3',R2.x+5,R2.y-24],['G0/2','→ISP',R2.x+5,R2.y+24]].forEach(([iface,dir,x,y])=>{
+      ctx.font='10px Share Tech Mono'; ctx.fillStyle='#ffdd0099'; ctx.textAlign='left'; ctx.fillText(`${iface} ${dir}`,x,y);
+    });
+  }
+  animPkt();
+}
+// Init topology on load if visible
+window.addEventListener('load',()=>{ drawTopology(); initAnimSVG(); initPbrSVG(); });
+
+/* ===================================================================
+   STRUCTURE WALK-THROUGH (Tab 3)
+   =================================================================== */
+let structStep=0;
+const structSteps=[
+  {id:'ss1', clause:null, cs:null},
+  {id:'ss2', clause:'clause-10', cs:'processing'},
+  {id:'ss3', clause:'clause-10', cs:'matched'},
+  {id:'ss4', clause:'clause-20', cs:'processing'},
+  {id:'ss5', clause:'clause-30', cs:'processing'},
+];
+function walkStructure(){
+  if(structStep>=structSteps.length) return;
+  const s=structSteps[structStep];
+  // Highlight step card
+  document.querySelectorAll('.step-card').forEach((c,i)=>{
+    c.classList.remove('active-step','done-step');
+    if(i<structStep) c.classList.add('done-step');
+  });
+  const card=$(s.id); if(card) card.classList.add('active-step');
+  // Highlight clause
+  document.querySelectorAll('.rm-seq').forEach(c=>c.classList.remove('processing','matched','skipped'));
+  if(s.clause){ const cl=$(s.clause); if(cl && s.cs) cl.classList.add(s.cs); }
+  structStep++;
+  if(structStep>=structSteps.length){ $('struct-walk-btn').disabled=true; }
+}
+function resetStructure(){
+  structStep=0;
+  document.querySelectorAll('.step-card').forEach(c=>c.classList.remove('active-step','done-step'));
+  document.querySelectorAll('.rm-seq').forEach(c=>c.classList.remove('processing','matched','skipped'));
+  $('struct-walk-btn').disabled=false;
+}
+
+/* ===================================================================
+   ANIMATION SVG HELPERS
+   =================================================================== */
+function svgEl(tag, attrs={}){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+  return el;
+}
+function svgText(svg, x, y, txt, style={}){
+  const t=svgEl('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',...style});
+  t.textContent=txt; svg.appendChild(t); return t;
+}
+function svgRect(svg, x, y, w, h, attrs={}){
+  const r=svgEl('rect',{x,y,width:w,height:h,...attrs});
+  svg.appendChild(r); return r;
+}
+function svgCircle(svg, cx, cy, r, attrs={}){
+  const c=svgEl('circle',{cx,cy,r,...attrs}); svg.appendChild(c); return c;
+}
+function svgLine(svg, x1, y1, x2, y2, attrs={}){
+  const l=svgEl('line',{x1,y1,x2,y2,...attrs}); svg.appendChild(l); return l;
+}
+
+/* ===================================================================
+   ANIMATION (Tab 4)
+   =================================================================== */
+let animState=0; // 0=idle,1=running
+let animStepIdx=0;
+let animRunning=false;
+let speedMult=1;
+
+$('speed-range').addEventListener('input',function(){
+  speedMult=parseFloat(this.value);
+  $('speed-val').textContent=speedMult+'×';
+});
+
+// SVG layout constants
+const AW=900, AH=460;
+// Router positions
+const AR1={x:120,y:230}, AR2={x:450,y:230}, AR3={x:750,y:130}, AISP={x:750,y:330};
+// Route map box
+const RM={x:300,y:50,w:300,h:160};
+
+function initAnimSVG(){
+  const svg=$('anim-svg'); svg.innerHTML='';
+
+  // Defs (gradients, filters)
+  const defs=svgEl('defs');
+  // Glow filter
+  ['green','blue','yellow','red'].forEach(c=>{
+    const f=svgEl('filter',{id:'glow-'+c,x:'-50%',y:'-50%',width:'200%',height:'200%'});
+    const fg=svgEl('feGaussianBlur',{stdDeviation:'3',result:'blur'});
+    const fc=svgEl('feFlood',{'flood-color': c==='green'?'#00ff88':c==='blue'?'#00ccff':c==='yellow'?'#ffdd00':'#ff4455','flood-opacity':'0.8',result:'color'});
+    const fi=svgEl('feComposite',{in:'color',in2:'blur',operator:'in',result:'glow'});
+    const fm=svgEl('feMerge');
+    [svgEl('feMergeNode',{in:'glow'}),svgEl('feMergeNode',{in:'SourceGraphic'})].forEach(n=>fm.appendChild(n));
+    [fg,fc,fi,fm].forEach(n=>f.appendChild(n));
+    defs.appendChild(f);
+  });
+  svg.appendChild(defs);
+
+  // Background grid
+  const bgGrid=svgEl('g',{id:'bg-grid',opacity:'0.15'});
+  for(let x=0;x<AW;x+=40) svgLine(bgGrid,x,0,x,AH,{stroke:'#1a3a5c','stroke-width':'0.5'});
+  for(let y=0;y<AH;y+=40) svgLine(bgGrid,0,y,AW,y,{stroke:'#1a3a5c','stroke-width':'0.5'});
+  svg.appendChild(bgGrid);
+
+  drawAnimBase(svg);
+}
+
+function drawAnimBase(svg){
+  // Links (dashed)
+  const links=[
+    {from:AR1,to:AR2,id:'link-r1r2',label:'10.0.12.0/30',lx:280,ly:205},
+    {from:AR2,to:AR3,id:'link-r2r3',label:'10.0.23.0/30',lx:610,ly:155},
+    {from:AR2,to:AISP,id:'link-r2isp',label:'10.0.24.0/30',lx:610,ly:295},
+  ];
+  links.forEach(l=>{
+    const g=svgEl('g',{id:l.id});
+    const line=svgEl('line',{x1:l.from.x,y1:l.from.y,x2:l.to.x,y2:l.to.y,stroke:'#1a3a5c','stroke-width':'2','stroke-dasharray':'8,5',id:'lline-'+l.id.replace('link-','')});
+    g.appendChild(line);
+    if(l.label){
+      const t=svgEl('text',{x:l.lx,y:l.ly,'text-anchor':'middle',fill:'#2a5a8c','font-family':'Share Tech Mono','font-size':'11'});
+      t.textContent=l.label; g.appendChild(t);
+    }
+    svg.appendChild(g);
+  });
+
+  // Router boxes
+  [
+    {pos:AR1,label:'R1',sub:'192.168.1.0/24',color:'#00ff88',id:'node-r1'},
+    {pos:AR2,label:'R2',sub:'Hub (PBR)',color:'#ffdd00',id:'node-r2'},
+    {pos:AR3,label:'R3',sub:'192.168.3.0/24',color:'#00ccff',id:'node-r3'},
+    {pos:AISP,label:'ISP',sub:'10.0.24.2',color:'#ff4455',id:'node-isp'},
+  ].forEach(n=>{
+    const g=svgEl('g',{id:n.id});
+    svgRect(g, n.pos.x-36,n.pos.y-30,72,60,{rx:'4',fill:'#0a1628',stroke:n.color,'stroke-width':'1.5'});
+    // Glow rect
+    svgRect(g, n.pos.x-36,n.pos.y-30,72,60,{rx:'4',fill:'none',stroke:n.color,'stroke-width':'3',opacity:'0.2',id:n.id+'-glow'});
+    const tl=svgEl('text',{x:n.pos.x,y:n.pos.y-6,'text-anchor':'middle','dominant-baseline':'middle',fill:n.color,'font-family':'Orbitron','font-size':'13','font-weight':'700'});
+    tl.textContent=n.label; g.appendChild(tl);
+    const ts=svgEl('text',{x:n.pos.x,y:n.pos.y+12,'text-anchor':'middle','dominant-baseline':'middle',fill:n.color+'99','font-family':'Share Tech Mono','font-size':'9'});
+    ts.textContent=n.sub; g.appendChild(ts);
+    svg.appendChild(g);
+  });
+
+  // Interface labels on R2
+  [['G0/0',AR2.x-55,AR2.y-16,'#ffdd0088'],['G0/1',AR2.x+38,AR2.y-16,'#ffdd0088'],['G0/2',AR2.x+38,AR2.y+14,'#ffdd0088']].forEach(([iface,x,y,fill])=>{
+    const t=svgEl('text',{x,y,'text-anchor':'start',fill,cursor:'default','font-family':'Share Tech Mono','font-size':'9'});
+    t.textContent=iface; svg.appendChild(t);
+  });
+
+  // Route Map box (inside R2 area)
+  const rmg=svgEl('g',{id:'rm-box',opacity:'0'});
+  svgRect(rmg,270,50,360,200,{rx:'4',fill:'#050d1a',stroke:'#ffdd00','stroke-width':'1.5','stroke-dasharray':'5,3'});
+  [
+    {y:72, txt:'route-map PBR_POLICY', fill:'#ffdd00','font-size':'12','font-weight':'bold'},
+    {y:95, txt:'  seq 10: match VOICE_TRAFFIC', fill:'#00ccff','font-size':'11'},
+    {y:113,txt:'  seq 10: set next-hop 10.0.24.2', fill:'#00ff88','font-size':'11'},
+    {y:138,txt:'  seq 20: match ACL 80 (HTTP)', fill:'#00ccff','font-size':'11'},
+    {y:156,txt:'  seq 20: set next-hop 10.0.23.2', fill:'#00ff88','font-size':'11'},
+    {y:181,txt:'  seq 30: (no match) normal FIB', fill:'#5a7a9a','font-size':'11'},
+    {y:225,txt:'[EVALUATING...]', fill:'#ffdd00','font-size':'13',id:'rm-status'},
+  ].forEach(item=>{
+    const t=svgEl('text',{x:290,y:item.y,'text-anchor':'start','dominant-baseline':'middle',fill:item.fill,'font-family':'Share Tech Mono','font-size':item['font-size']||'11'});
+    if(item.id) t.setAttribute('id',item.id);
+    if(item['font-weight']) t.setAttribute('font-weight',item['font-weight']);
+    t.textContent=item.txt; rmg.appendChild(t);
+  });
+  svg.appendChild(rmg);
+
+  // Packet (hidden initially)
+  const pkg=svgEl('g',{id:'packet',opacity:'0'});
+  svgCircle(pkg,0,0,'12',{fill:'#0a1628',stroke:'#00ccff','stroke-width':'2',filter:'url(#glow-blue)'});
+  const pt=svgEl('text',{x:'0',y:'0','text-anchor':'middle','dominant-baseline':'middle',fill:'#00ccff','font-family':'Share Tech Mono','font-size':'8','font-weight':'bold'});
+  pt.textContent='PKT'; pkg.appendChild(pt);
+  svg.appendChild(pkg);
+
+  // Status text bottom
+  const st=svgEl('text',{id:'anim-status',x:450,y:440,'text-anchor':'middle',fill:'#5a7a9a','font-family':'Exo 2','font-size':'13'});
+  st.textContent='Press ▶ Start to begin simulation'; svg.appendChild(st);
+
+  // Arrow markers defs
+  const defs2=svgEl('defs');
+  ['green','blue','yellow'].forEach(c=>{
+    const m=svgEl('marker',{id:'arr-'+c,markerWidth:'6',markerHeight:'6',refX:'3',refY:'3',orient:'auto'});
+    const p=svgEl('path',{d:'M0,0 L6,3 L0,6 Z',fill: c==='green'?'#00ff88':c==='blue'?'#00ccff':'#ffdd00'});
+    m.appendChild(p); defs2.appendChild(m);
+  });
+  svg.appendChild(defs2);
+}
+
+// Animation steps definition
+const ANIM_STEPS=[
+  {
+    desc:'Packet arrives at R2 interface G0/0 from R1.',
+    log:'Packet (SRC:192.168.1.10 DST:8.8.8.8 proto:UDP/5060) received on G0/0',
+    logCls:'log-info',
+    action(svg){ movePacketTo(svg, AR1.x+36, AR1.y, 300); setStatus(svg, 'Step 1: Packet arrives at R2 G0/0'); flashNode('node-r1','green'); }
+  },
+  {
+    desc:'Packet arrives at R2. Route-map PBR_POLICY is applied on G0/0.',
+    log:'G0/0 has ip policy route-map PBR_POLICY — route-map evaluation begins',
+    logCls:'log-warn',
+    action(svg){ movePacketTo(svg, AR2.x, AR2.y, 500); setStatus(svg,'Step 2: Checking route-map on R2'); flashNode('node-r2','yellow'); showRMBox(svg); }
+  },
+  {
+    desc:'Evaluating Sequence 10: Does packet match ACL VOICE_TRAFFIC (SIP UDP/5060)?',
+    log:'SEQ 10: Testing match ip address VOICE_TRAFFIC... [UDP dst=5060]',
+    logCls:'log-warn',
+    action(svg){ setRMStatus(svg,'→ Evaluating seq 10...','#ffdd00'); highlightRMSeq(svg, 10); setStatus(svg,'Step 3: Seq 10 — match ip address VOICE_TRAFFIC'); }
+  },
+  {
+    desc:'MATCH! Packet is VoIP (SIP). Applying set action: next-hop 10.0.24.2 (ISP).',
+    log:'SEQ 10: MATCH SUCCESS — ACL VOICE_TRAFFIC permits 192.168.1.10 -> 8.8.8.8 UDP/5060',
+    logCls:'log-ok',
+    action(svg){ setRMStatus(svg,'✔ SEQ 10 MATCHED — applying set','#00ff88'); highlightRMSeq(svg,10,'matched'); setStatus(svg,'Step 4: Match! set ip next-hop 10.0.24.2'); glowLink('lline-link-r2isp','#ff4455'); }
+  },
+  {
+    desc:'Packet forwarded out G0/2 to ISP gateway (10.0.24.2), bypassing normal FIB.',
+    log:'PBR: Forwarding via G0/2 -> 10.0.24.2 (ISP) [FIB overridden by policy]',
+    logCls:'log-ok',
+    action(svg){ movePacketTo(svg, AISP.x-36, AISP.y, 500); setStatus(svg,'Step 5: Packet exits G0/2 → ISP (PBR applied!)'); flashNode('node-isp','red'); glowLink('lline-link-r2isp','#ff4455'); }
+  },
+  {
+    desc:'Animation complete! The packet was policy-routed to the ISP, overriding the normal routing table.',
+    log:'Simulation complete. Route-map PBR policy successfully applied.',
+    logCls:'log-ok',
+    action(svg){ setRMStatus(svg,'✔ PBR Complete','#00ff88'); setStatus(svg,'✔ Complete — Route-map PBR policy applied successfully!'); }
+  },
+];
+
+let animSvgInit=false;
+let animTimeouts=[];
+
+function clearAllTimeouts(){ animTimeouts.forEach(t=>clearTimeout(t)); animTimeouts=[]; }
+
+function animStart(){
+  if(animSvgInit) animReset();
+  animSvgInit=true;
+  animStepIdx=0;
+  $('btn-start').disabled=true;
+  $('btn-next').disabled=false;
+  $('btn-replay').disabled=true;
+  log('=== Simulation started ===','log-info');
+  animRunStep();
+}
+
+function animNext(){
+  clearAllTimeouts();
+  animRunStep();
+}
+
+function animRunStep(){
+  if(animStepIdx>=ANIM_STEPS.length){
+    $('btn-next').disabled=true;
+    $('btn-replay').disabled=false;
+    return;
+  }
+  const step=ANIM_STEPS[animStepIdx];
+  log(step.log, step.logCls);
+  step.action($('anim-svg'));
+  animStepIdx++;
+  // Auto-advance
+  const delay=1800/speedMult;
+  const t=setTimeout(()=>{
+    if(animStepIdx<ANIM_STEPS.length) animRunStep();
+    else { $('btn-next').disabled=true; $('btn-replay').disabled=false; }
+  }, delay);
+  animTimeouts.push(t);
+}
+
+function animReplay(){
+  clearAllTimeouts();
+  initAnimSVG();
+  animSvgInit=false;
+  animStart();
+}
+
+function animReset(){
+  clearAllTimeouts();
+  animStepIdx=0;
+  initAnimSVG();
+  animSvgInit=false;
+  $('btn-start').disabled=false;
+  $('btn-next').disabled=true;
+  $('btn-replay').disabled=true;
+  log('--- Reset ---','log-warn');
+}
+
+// SVG animation helpers
+function movePacketTo(svg, tx, ty, dur){
+  const pkg=svg.querySelector('#packet');
+  if(!pkg) return;
+  pkg.setAttribute('opacity','1');
+  // Get current position from transform
+  const cur=pkg.getAttribute('transform')||'translate(0,0)';
+  const m=cur.match(/translate\(([^,]+),([^)]+)\)/);
+  const cx=m?parseFloat(m[1]):AR1.x;
+  const cy=m?parseFloat(m[2]):AR1.y;
+  const steps=30, dx=(tx-cx)/steps, dy=(ty-cy)/steps;
+  let i=0;
+  function tick(){
+    i++; pkg.setAttribute('transform',`translate(${cx+dx*i},${cy+dy*i})`);
+    if(i<steps){ const t=setTimeout(tick, dur/steps/speedMult); animTimeouts.push(t); }
+  }
+  tick();
+}
+
+function setStatus(svg, txt){
+  const el=svg.querySelector('#anim-status'); if(el){ el.textContent=txt; el.setAttribute('fill','#00ccff'); }
+}
+
+function showRMBox(svg){
+  const rm=svg.querySelector('#rm-box');
+  if(!rm) return;
+  rm.setAttribute('opacity','1');
+}
+
+function setRMStatus(svg, txt, color){
+  const el=svg.querySelector('#rm-status'); if(el){ el.textContent=txt; el.setAttribute('fill',color||'#ffdd00'); }
+}
+
+function highlightRMSeq(svg, seq, state='processing'){
+  // seq: 10, 20, 30
+  const colors={processing:'#ffdd00', matched:'#00ff88', failed:'#ff4455'};
+  const col=colors[state]||'#ffdd00';
+  // Find the text line for the seq and highlight it
+  const rm=svg.querySelector('#rm-box'); if(!rm) return;
+  const texts=[...rm.querySelectorAll('text')];
+  texts.forEach(t=>{
+    if(t.textContent.includes('seq '+seq+':')){
+      t.setAttribute('fill',col);
+      // Add small animated dot
+      const x=parseFloat(t.getAttribute('x'))-12;
+      const y=parseFloat(t.getAttribute('y'));
+      const c=svgEl('circle',{cx:x,cy:y,r:'4',fill:col,opacity:'0.9',id:'dot-seq'+seq});
+      rm.appendChild(c);
+    }
+  });
+}
+
+function flashNode(nodeId, color){
+  const el=$('anim-svg').querySelector('#'+nodeId+'-glow');
+  if(!el) return;
+  const origOp=el.getAttribute('opacity');
+  const cols={green:'#00ff88', yellow:'#ffdd00', red:'#ff4455', blue:'#00ccff'};
+  el.setAttribute('stroke',cols[color]||'#00ff88');
+  el.setAttribute('opacity','0.6');
+  const t=setTimeout(()=>el.setAttribute('opacity','0.2'), 800/speedMult);
+  animTimeouts.push(t);
+}
+
+function glowLink(lineId, color){
+  const el=$('anim-svg').querySelector('#'+lineId);
+  if(!el) return;
+  el.setAttribute('stroke',color); el.setAttribute('stroke-width','3');
+  el.setAttribute('stroke-dasharray','none'); el.setAttribute('opacity','1');
+}
+
+/* ===================================================================
+   PBR COMPARISON SVG (Tab 5)
+   =================================================================== */
+function initPbrSVG(){
+  const svg=$('pbr-svg'); svg.innerHTML='';
+  // Background
+  for(let x=0;x<900;x+=40) svgLine(svg,x,0,x,340,{stroke:'#1a3a5c','stroke-width':'0.5',opacity:'0.15'});
+  for(let y=0;y<340;y+=40) svgLine(svg,0,y,900,y,{stroke:'#1a3a5c','stroke-width':'0.5',opacity:'0.15'});
+
+  const PR1={x:100,y:170}, PR2={x:400,y:170}, PR3={x:700,y:90}, PISP={x:700,y:250};
+  // Labels
+  svgText(svg,450,20,'Click a button below to compare routing paths',{fill:'#5a7a9a','font-family':'Exo 2','font-size':'13'});
+
+  // Links base
+  [
+    {from:PR1,to:PR2,id:'pbr-l1'},
+    {from:PR2,to:PR3,id:'pbr-l2'},
+    {from:PR2,to:PISP,id:'pbr-l3'},
+  ].forEach(l=>{
+    svgLine(svg,l.from.x,l.from.y,l.to.x,l.to.y,{stroke:'#1a3a5c','stroke-width':'2','stroke-dasharray':'6,4',id:l.id});
+  });
+
+  // Nodes
+  [
+    {pos:PR1, label:'R1',  sub:'Source',  color:'#00ff88', id:'pbr-r1'},
+    {pos:PR2, label:'R2',  sub:'Hub',     color:'#ffdd00', id:'pbr-r2'},
+    {pos:PR3, label:'R3',  sub:'OSPF Dest', color:'#00ccff',id:'pbr-r3'},
+    {pos:PISP,label:'ISP', sub:'PBR Gate', color:'#ff4455', id:'pbr-isp'},
+  ].forEach(n=>{
+    const g=svgEl('g',{id:n.id});
+    svgRect(g, n.pos.x-34,n.pos.y-28,68,56,{rx:'4',fill:'#0a1628',stroke:n.color,'stroke-width':'1.5'});
+    const tl=svgEl('text',{x:n.pos.x,y:n.pos.y-6,'text-anchor':'middle','dominant-baseline':'middle',fill:n.color,'font-family':'Orbitron','font-size':'12','font-weight':'700'});
+    tl.textContent=n.label; g.appendChild(tl);
+    const ts=svgEl('text',{x:n.pos.x,y:n.pos.y+10,'text-anchor':'middle','dominant-baseline':'middle',fill:n.color+'99','font-family':'Share Tech Mono','font-size':'9'});
+    ts.textContent=n.sub; g.appendChild(ts);
+    svg.appendChild(g);
+  });
+
+  // Path labels
+  svgText(svg,550,65,'Normal OSPF path',{fill:'#2a5a8c','font-family':'Share Tech Mono','font-size':'10',id:'pbr-label-r3'});
+  svgText(svg,550,255,'PBR path (policy)',{fill:'#993344','font-family':'Share Tech Mono','font-size':'10',id:'pbr-label-isp'});
+
+  // Packet
+  const pkg=svgEl('g',{id:'pbr-pkt',opacity:'0'});
+  svgCircle(pkg,0,0,'12',{fill:'#0a1628',stroke:'#00ccff','stroke-width':'2'});
+  const pt=svgEl('text',{x:'0',y:'0','text-anchor':'middle','dominant-baseline':'middle',fill:'#00ccff','font-family':'Share Tech Mono','font-size':'8'});
+  pt.textContent='PKT'; pkg.appendChild(pt);
+  svg.appendChild(pkg);
+
+  // Status
+  const st=svgEl('text',{id:'pbr-status',x:450,y:315,'text-anchor':'middle',fill:'#5a7a9a','font-family':'Exo 2','font-size':'13'});
+  st.textContent='Choose a mode to visualise the packet path'; svg.appendChild(st);
+}
+
+let pbrTimeouts=[];
+function pbrDemo(mode){
+  pbrReset();
+  const svg=$('pbr-svg');
+  const pkg=svg.querySelector('#pbr-pkt');
+  const status=svg.querySelector('#pbr-status');
+  const PR1={x:100,y:170}, PR2={x:400,y:170}, PR3={x:700,y:90}, PISP={x:700,y:250};
+
+  if(mode==='normal'){
+    status.textContent='Normal Routing: FIB selects best path → R3 via OSPF';
+    status.setAttribute('fill','#00ccff');
+    const path=[PR1,PR2,PR3];
+    const link2=svg.querySelector('#pbr-l2');
+    if(link2){link2.setAttribute('stroke','#00ccff');link2.setAttribute('stroke-width','3');link2.setAttribute('stroke-dasharray','none');}
+    animatePbrPacket(svg,pkg,path,true,'#00ccff');
+  } else {
+    status.textContent='PBR Active: Route-map overrides FIB → packet sent to ISP';
+    status.setAttribute('fill','#ffdd00');
+    const path=[PR1,PR2,PISP];
+    const link3=svg.querySelector('#pbr-l3');
+    if(link3){link3.setAttribute('stroke','#ff4455');link3.setAttribute('stroke-width','3');link3.setAttribute('stroke-dasharray','none');}
+    // Flash R2 yellow
+    const r2rect=svg.querySelector('#pbr-r2 rect');
+    if(r2rect){r2rect.setAttribute('stroke','#ffdd00');r2rect.setAttribute('stroke-width','3');}
+    animatePbrPacket(svg,pkg,path,false,'#ff4455');
+  }
+}
+
+function animatePbrPacket(svg,pkg,path,normal,color){
+  pkg.setAttribute('opacity','1');
+  const circle=pkg.querySelector('circle');
+  const text=pkg.querySelector('text');
+  circle.setAttribute('stroke',color);
+  text.setAttribute('fill',color);
+
+  let seg=0, prog=0;
+  function tick(){
+    if(seg>=path.length-1){ return; }
+    const a=path[seg], b=path[seg+1];
+    prog+=0.025;
+    if(prog>=1){ seg++; prog=0; if(seg>=path.length-1){ pkg.setAttribute('transform',`translate(${b.x},${b.y})`); return; } }
+    const px=a.x+(b.x-a.x)*prog, py=a.y+(b.y-a.y)*prog;
+    pkg.setAttribute('transform',`translate(${px},${py})`);
+    const t=setTimeout(tick, 18);
+    pbrTimeouts.push(t);
+  }
+  pkg.setAttribute('transform',`translate(${path[0].x},${path[0].y})`);
+  tick();
+}
+
+function pbrReset(){
+  pbrTimeouts.forEach(t=>clearTimeout(t)); pbrTimeouts=[];
+  initPbrSVG();
+}
+
+/* ===================================================================
+   INIT
+   =================================================================== */
+// On window resize, redraw topology
+window.addEventListener('resize',()=>{ if(document.querySelector('#tab-topology.active')) drawTopology(); });
+</script>
+</body>
+</html>
